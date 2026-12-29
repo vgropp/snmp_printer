@@ -27,6 +27,7 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .const import DOMAIN, PRINTER_STATUS
+from .device import get_firmware, get_manufacturer, get_model, get_serial_number
 from .unique_id import get_printer_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -132,55 +133,25 @@ class PrinterSensorBase(CoordinatorEntity, SensorEntity):
         """Return device information."""
         data = self.coordinator.data
         info = data.get("info", {}) if data else {}
-        status = data.get("status", {}) if data else {}
-
-        # Extract manufacturer and model from description
-        description = info.get("description") or ""
-        location = info.get("location") or ""
-
-        # Try to get model name from description PID field
-        model = "Unknown Printer"
-        if "PID:" in description:
-            parts = description.split("PID:")
-            if len(parts) > 1:
-                model = parts[1].split(",")[0].split(";")[0].strip()
-        elif location:
-            model = location
-
-        # Extract manufacturer
-        manufacturer = "Unknown"
-        if "HP" in description or "Hewlett-Packard" in description:
-            manufacturer = "HP"
-        elif "Canon" in description:
-            manufacturer = "Canon"
-        elif "Epson" in description:
-            manufacturer = "Epson"
-        elif "Brother" in description:
-            manufacturer = "Brother"
-        elif "Lexmark" in description:
-            manufacturer = "Lexmark"
-        elif "Samsung" in description:
-            manufacturer = "Samsung"
-        elif "Xerox" in description:
-            manufacturer = "Xerox"
+        model = get_model(info)
 
         # Prefer a DNS-based device name when configured (issue #19), otherwise
         # fall back to the SNMP model name and finally the host address.
         dns_name = data.get("device_name") if data else None
-        snmp_name = model if model != "Unknown Printer" else self._entry.data[CONF_HOST]
-        device_name = dns_name or snmp_name
+        device_name = dns_name or model or self._entry.data[CONF_HOST]
 
         device_info = DeviceInfo(
             identifiers={(DOMAIN, self._printer_id)},
             name=device_name,
-            manufacturer=manufacturer,
-            model=model,
+            manufacturer=get_manufacturer(info),
+            model=model or "Unknown Printer",
             configuration_url=(
                 f"http://{self._entry.data[CONF_HOST]}"
                 if data and data.get("web_interface_available")
                 else None
             ),
-            serial_number=info.get("serial_number"),
+            serial_number=get_serial_number(info),
+            sw_version=get_firmware(info),
         )
 
         return device_info
@@ -228,7 +199,7 @@ class PrinterStatusSensor(PrinterSensorBase):
             "uptime": info.get("uptime"),
             "contact": info.get("contact"),
             "location": info.get("location"),
-            "serial_number": info.get("serial_number"),
+            "serial_number": get_serial_number(info),
             "description": info.get("description"),
         }
 

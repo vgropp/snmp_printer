@@ -43,26 +43,11 @@ from .const import (
     SCAN_MAX_HOSTS,
     SCAN_TIMEOUT,
 )
+from .device import get_manufacturer, get_model
 from .snmp_client import SNMPClient
 from .unique_id import get_printer_id
 
 _LOGGER = logging.getLogger(__name__)
-
-# Manufacturer tokens searched for (in order) inside the SNMP system description.
-_MANUFACTURERS = (
-    "Canon",
-    "Epson",
-    "Brother",
-    "Lexmark",
-    "Samsung",
-    "Xerox",
-    "Konica Minolta",
-    "Kyocera",
-    "OKI",
-    "Panasonic",
-    "Ricoh",
-    "Sharp",
-)
 
 # Selector options for the device-name source (issue #19).
 _NAME_SOURCE_OPTIONS = [
@@ -72,33 +57,9 @@ _NAME_SOURCE_OPTIONS = [
 ]
 
 
-def _extract_model(system_info: dict[str, Any]) -> str:
-    """Derive a printer model name from SNMP system information."""
-    description = system_info.get("description") or ""
-    location = system_info.get("location") or ""
-    name = system_info.get("name") or ""
-
-    if description and "PID:" in description:
-        parts = description.split("PID:")
-        if len(parts) > 1:
-            return parts[1].split(",")[0].split(";")[0].strip()
-    if location:
-        return location
-    if name:
-        return name
-    return "Unknown Printer"
-
-
-def _extract_manufacturer(description: str) -> str:
-    """Derive the manufacturer name from an SNMP system description."""
-    if not description:
-        return "Unknown"
-    if "HP" in description or "Hewlett-Packard" in description:
-        return "HP"
-    for manufacturer in _MANUFACTURERS:
-        if manufacturer in description:
-            return manufacturer
-    return "Unknown"
+def _get_name(system_info: dict[str, Any], fallback: str = "Unknown Printer") -> str:
+    """Return the name to show for a printer."""
+    return get_model(system_info) or system_info.get("name") or fallback
 
 
 class SNMPPrinterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -223,8 +184,8 @@ class SNMPPrinterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if not system_info.get("description"):
                 system_info["description"] = description
 
-            model = _extract_model(system_info)
-            manufacturer = _extract_manufacturer(system_info.get("description") or "")
+            model = _get_name(system_info)
+            manufacturer = get_manufacturer(system_info)
             return {
                 CONF_HOST: host,
                 "model": model,
@@ -322,24 +283,8 @@ class SNMPPrinterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(unique_id, raise_on_progress=False)
                 self._abort_if_unique_id_configured()
 
-                # Extract model name from description for better title
-                description = system_info.get("description") or ""
-                location = system_info.get("location") or ""
-                name = system_info.get("name") or ""
-
-                # Try to get model name from description PID field
-                model_name = None
-                if description and "PID:" in description:
-                    parts = description.split("PID:")
-                    if len(parts) > 1:
-                        model_name = parts[1].split(",")[0].split(";")[0].strip()
-                elif location:
-                    model_name = location
-                elif name:
-                    model_name = name
-
                 # Create entry with printer model as title
-                title = model_name or user_input[CONF_HOST]
+                title = _get_name(system_info, user_input[CONF_HOST])
 
                 return self.async_create_entry(
                     title=title,
@@ -581,8 +526,8 @@ class SNMPPrinterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             _LOGGER.debug("Device info from %s: %s", host, device_info)
 
             # Extract manufacturer and model from the SNMP description
-            model = _extract_model(system_info)
-            manufacturer = _extract_manufacturer(system_info.get("description") or "")
+            model = _get_name(system_info)
+            manufacturer = get_manufacturer(system_info)
 
             # Use serial number as unique ID, fallback to MAC address or host
             unique_id = get_printer_id(device_info, host)
