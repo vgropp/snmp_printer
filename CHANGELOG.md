@@ -50,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from the printer is used. Existing entity IDs do not change
 
 ### Changed
+- The model now comes from the device description that most printers report. Before,
+  many were shown as "Unknown Printer" or with their location as the model. The name
+  of such a device changes, entity IDs do not
+- OKI printers: manufacturer, serial number and firmware version are shown
 - The errors sensor is now called alerts and shows the most serious alert of the
   printer, for example an empty toner. All alerts are listed in its attributes. Before,
   it only showed an error counter, which is now an attribute. Entity IDs do not

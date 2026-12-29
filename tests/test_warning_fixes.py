@@ -149,8 +149,8 @@ environment = dict(
     DEFAULT_PORT=161,
     DEFAULT_COMMUNITY="public",
     _LOGGER=logging.getLogger("discovery_test"),
-    _extract_model=lambda info: "Canon",
-    _extract_manufacturer=lambda text: "Canon",
+    _get_name=lambda info: "Canon",
+    get_manufacturer=lambda info: "Canon",
     get_printer_id=importlib.import_module("printer_patch.unique_id").get_printer_id,
 )
 exec(
@@ -244,7 +244,7 @@ class DiscoveryTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_real_discovery_processing_error_is_reported(self):
         flow = Flow()
-        with patch.dict(environment, _extract_model=lambda info: 1 / 0), patch.object(
+        with patch.dict(environment, _get_name=lambda info: 1 / 0), patch.object(
             environment["_LOGGER"], "error"
         ) as error:
             result = await flow.async_step_zeroconf(SimpleNamespace(host="192.0.2.3"))
@@ -261,6 +261,7 @@ class DeviceInfo:
     model: str | None = None
     configuration_url: str | None = None
     serial_number: str | None = None
+    sw_version: str | None = None
 
 
 sensor_tree = ast.parse((ROOT / "sensor.py").read_text(encoding="utf-8"))
@@ -283,6 +284,9 @@ sensor_env = dict(
     DataUpdateCoordinator=object,
     ConfigEntry=object,
 )
+device_module = importlib.import_module("printer_patch.device")
+for name in ("get_firmware", "get_manufacturer", "get_model", "get_serial_number"):
+    sensor_env[name] = getattr(device_module, name)
 exec(
     compile(
         ast.fix_missing_locations(

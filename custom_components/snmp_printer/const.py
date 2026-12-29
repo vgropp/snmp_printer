@@ -175,23 +175,6 @@ MARKER_COLOR_MAP = {
     "blue": "Blue",
 }
 
-# Printer manufacturers
-PRINTER_MANUFACTURERS = [
-    "Brother",
-    "Canon",
-    "HP",
-    "Hewlett-Packard",
-    "Konica Minolta",
-    "Kyocera",
-    "Lexmark",
-    "OKI",
-    "Panasonic",
-    "Ricoh",
-    "Samsung",
-    "Sharp",
-    "Xerox",
-]
-
 # Printer MIB alert table (RFC 3805)
 OID_ALERT_SEVERITY: Final = "1.3.6.1.2.1.43.18.1.1.2"
 OID_ALERT_CODE: Final = "1.3.6.1.2.1.43.18.1.1.7"
@@ -200,3 +183,7 @@ OID_ALERT_DESCRIPTION: Final = "1.3.6.1.2.1.43.18.1.1.8"
 # All other severities are only information
 ALERT_SEVERITY: Final = {"3": "critical", "4": "warning", "5": "warning"}
 ALERT_SEVERITY_ORDER: Final = ("critical", "warning", "other")
+
+# OKI printers do not support the standard serial number
+OKI_DESCRIPTION_PREFIX: Final = "OKI "
+OID_OKI_SERIAL_NUMBER: Final = "1.3.6.1.4.1.2001.1.1.1.1.11.1.10.45.0"
