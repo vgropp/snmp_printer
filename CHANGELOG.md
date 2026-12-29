@@ -42,6 +42,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A printer that is already configured can no longer be added again by hand, also
   based on the fork by tritanium73. If the serial number is already known, the
   message is now "already configured" instead of "failed to connect"
+- Discovered devices that do not answer SNMP requests, for example print servers, are
+  tried at most once an hour. Before, each announcement started new attempts and
+  wrote warnings to the log
+- Printers that announce themselves with an IPv6 address are now found if they also
+  have an IPv4 address
 - The attributes status, media name and current level of paper trays were always empty
 - Light cyan and light magenta supplies are no longer reported as cyan and magenta
   (upstream issue #37, fix by Steven D from upstream pull request #41)

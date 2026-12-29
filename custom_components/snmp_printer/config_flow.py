@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import logging
+import time
 from contextlib import closing
 from typing import Any
 
@@ -35,6 +36,7 @@ from .const import (
     DEFAULT_PORT,
     DEFAULT_SNMP_VERSION,
     DEFAULT_UPDATE_INTERVAL,
+    DISCOVERY_RETRY_INTERVAL,
     DOMAIN,
     NAME_SOURCE_DNS_FQDN,
     NAME_SOURCE_DNS_HOSTNAME,
@@ -62,6 +64,16 @@ def _get_name(system_info: dict[str, Any], fallback: str = "Unknown Printer") ->
     return get_model(system_info) or system_info.get("name") or fallback
 
 
+def _get_printer_host(discovery_info: ZeroconfServiceInfo) -> str | None:
+    """Return the IPv4 address of a discovered device, IPv6 is not supported."""
+    for address in discovery_info.ip_addresses:
+        if address.version == 4 and not (
+            address.is_link_local or address.is_loopback or address.is_unspecified
+        ):
+            return str(address)
+    return None
+
+
 class SNMPPrinterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for SNMP Printer."""
 
@@ -69,6 +81,8 @@ class SNMPPrinterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     _discovered_hosts: set[str] = (
         set()
     )  # Class variable for cross-instance deduplication
+    # When the last attempt failed, shared by all instances
+    _failed_hosts: dict[str, float] = {}
 
     def __init__(self):
         """Initialize the config flow."""
@@ -423,11 +437,9 @@ class SNMPPrinterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, discovery_info: ZeroconfServiceInfo
     ) -> FlowResult:
         """Handle zeroconf discovery."""
-        # Extract host from discovery info
-        host = discovery_info.host
-
+        host = _get_printer_host(discovery_info)
         if not host:
-            return self.async_abort(reason="unknown")
+            return self.async_abort(reason="not_printer")
 
         # A known address needs no SNMP probe, including while its printer is
         # asleep or disabled. New addresses still resolve the serial below so
@@ -442,6 +454,15 @@ class SNMPPrinterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 "Already processed discovery for %s, skipping duplicate", host
             )
             return self.async_abort(reason="already_in_progress")
+
+        # Devices announce themselves often, and some never answer SNMP requests,
+        # for example print servers
+        failed_at = SNMPPrinterConfigFlow._failed_hosts.get(host)
+        if (
+            failed_at is not None
+            and time.monotonic() - failed_at < DISCOVERY_RETRY_INTERVAL
+        ):
+            return self.async_abort(reason="not_printer")
 
         # Mark this IP as being processed (class variable)
         SNMPPrinterConfigFlow._discovered_hosts.add(host)
@@ -486,7 +507,7 @@ class SNMPPrinterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     )
                     break  # Success, exit the loop
                 else:
-                    _LOGGER.warning(
+                    _LOGGER.info(
                         "SNMP v%s connected to %s but returned no data, trying next version",
                         snmp_version,
                         host,
@@ -496,7 +517,7 @@ class SNMPPrinterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     continue
 
             except Exception as err:  # pylint: disable=broad-except
-                _LOGGER.warning(
+                _LOGGER.info(
                     "Could not connect to %s using SNMP v%s: %s",
                     host,
                     snmp_version,
@@ -511,10 +532,11 @@ class SNMPPrinterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         # If we couldn't connect with either version, abort
         if system_info is None or device_info is None:
-            _LOGGER.warning(
+            _LOGGER.info(
                 "Could not connect to discovered device at %s with any SNMP version",
                 host,
             )
+            SNMPPrinterConfigFlow._failed_hosts[host] = time.monotonic()
             SNMPPrinterConfigFlow._discovered_hosts.discard(
                 host
             )  # Remove from set so it can be retried

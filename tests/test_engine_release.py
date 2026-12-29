@@ -2,6 +2,7 @@
 
 import asyncio
 import unittest
+from ipaddress import ip_address
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -165,7 +166,10 @@ class ConfigFlowTest(unittest.IsolatedAsyncioTestCase):
         for self.error in (None, OSError("unreachable")):
             with self.subTest(error=self.error):
                 self.clients.clear()
-                result = await self.flow.async_step_zeroconf(SimpleNamespace(host=HOST))
+                self.flow._failed_hosts.clear()
+                result = await self.flow.async_step_zeroconf(
+                    SimpleNamespace(ip_addresses=[ip_address(HOST)])
+                )
                 self.assertEqual(result["reason"], "not_printer")
                 self.assert_closed(2)
 

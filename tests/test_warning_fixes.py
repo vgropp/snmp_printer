@@ -150,6 +150,8 @@ environment = dict(
     DEFAULT_COMMUNITY="public",
     _LOGGER=logging.getLogger("discovery_test"),
     _get_name=lambda info: "Canon",
+    _get_printer_host=lambda info: info.host,
+    DISCOVERY_RETRY_INTERVAL=3600,
     get_manufacturer=lambda info: "Canon",
     get_printer_id=importlib.import_module("printer_patch.unique_id").get_printer_id,
 )
@@ -165,6 +167,7 @@ exec(
 
 class Flow:
     _discovered_hosts = set()
+    _failed_hosts = {}
     async_step_zeroconf = environment["async_step_zeroconf"]
 
     def __init__(self, entries=(), existing_id=None):

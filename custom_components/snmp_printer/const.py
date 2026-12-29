@@ -20,6 +20,8 @@ CONF_SUBNET: Final = "subnet"
 DEFAULT_PORT: Final = 161
 DEFAULT_COMMUNITY: Final = "public"
 DEFAULT_UPDATE_INTERVAL: Final = 60
+# Seconds until a discovered device that did not answer is tried again
+DISCOVERY_RETRY_INTERVAL: Final = 3600
 DEFAULT_SNMP_VERSION: Final = "2c"
 
 # Device naming sources (issue #19)
