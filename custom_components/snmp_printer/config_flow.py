@@ -44,6 +44,7 @@ from .const import (
     SCAN_TIMEOUT,
 )
 from .snmp_client import SNMPClient
+from .unique_id import get_printer_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -314,8 +315,8 @@ class SNMPPrinterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 system_info = await client.get_system_info()
                 device_info = await client.get_device_info()
 
-                # Use serial number as unique ID, fallback to host
-                unique_id = device_info.get("serial_number", user_input[CONF_HOST])
+                # Use serial number as unique ID, fallback to MAC address or host
+                unique_id = get_printer_id(device_info, user_input[CONF_HOST])
 
                 # A pending discovery must not block the manual setup
                 await self.async_set_unique_id(unique_id, raise_on_progress=False)
@@ -583,12 +584,8 @@ class SNMPPrinterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             model = _extract_model(system_info)
             manufacturer = _extract_manufacturer(system_info.get("description") or "")
 
-            # Get serial number for unique ID
-            unique_id = device_info.get("serial_number")
-
-            if not unique_id:
-                # If no serial number, use MAC address or host as fallback
-                unique_id = device_info.get("mac_address", host)
+            # Use serial number as unique ID, fallback to MAC address or host
+            unique_id = get_printer_id(device_info, host)
 
             # Set unique ID based on serial number to prevent duplicate discoveries
             await self.async_set_unique_id(unique_id)

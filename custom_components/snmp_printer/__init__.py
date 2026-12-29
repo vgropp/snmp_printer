@@ -24,6 +24,7 @@ from .const import (
     NAME_SOURCE_DNS_HOSTNAME,
 )
 from .snmp_client import SNMPClient
+from .unique_id import async_update_ids
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -215,6 +216,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     snmp_client.quiet = not cached_data
     await coordinator.async_config_entry_first_refresh()
     snmp_client.quiet = False
+
+    async_update_ids(hass, entry, coordinator.data["info"])
 
     # Store coordinator, client, and storage
     hass.data[DOMAIN][entry.entry_id] = {

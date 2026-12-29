@@ -16,7 +16,7 @@ def supply_names(*supplies: tuple[str, str, str]) -> list[str]:
         {"index": str(index), "type": kind, "color": color, "description": text}
         for index, (kind, color, text) in enumerate(supplies)
     ]
-    coordinator = MagicMock(data={"supplies": data})
+    coordinator = MagicMock(data={"info": {}, "supplies": data})
     entities = [
         sensor.PrinterSupplySensor(coordinator, MagicMock(), supply) for supply in data
     ]

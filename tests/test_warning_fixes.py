@@ -151,6 +151,7 @@ environment = dict(
     _LOGGER=logging.getLogger("discovery_test"),
     _extract_model=lambda info: "Canon",
     _extract_manufacturer=lambda text: "Canon",
+    get_printer_id=importlib.import_module("printer_patch.unique_id").get_printer_id,
 )
 exec(
     compile(
@@ -298,6 +299,7 @@ class DeviceInfoTests(unittest.TestCase):
     def sensor(self, data):
         return SimpleNamespace(
             coordinator=SimpleNamespace(data=data),
+            _printer_id="TESTSERIAL001",
             _entry=SimpleNamespace(
                 unique_id="TESTSERIAL001", data={"host": "192.0.2.76"}
             ),
