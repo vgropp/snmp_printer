@@ -3,13 +3,18 @@
 import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from custom_components.snmp_printer.const import OID_OKI_SERIAL_NUMBER
+from custom_components.snmp_printer import sensor
+from custom_components.snmp_printer.const import (
+    DOMAIN,
+    OID_OKI_COLOR_PAGES,
+    OID_OKI_MONO_PAGES,
+    OID_OKI_SERIAL_NUMBER,
+)
 from custom_components.snmp_printer.device import (
     get_firmware,
     get_manufacturer,
     get_model,
 )
-from custom_components.snmp_printer.sensor import PrinterStatusSensor
 from custom_components.snmp_printer.snmp_client import SNMPClient
 
 HOST = "192.0.2.10"
@@ -71,22 +76,23 @@ class DeviceTest(unittest.TestCase):
         }
         entry = MagicMock(unique_id=None, data={"host": HOST})
         coordinator = MagicMock(data={"info": info, "device_name": None})
-        sensor = PrinterStatusSensor(coordinator, entry)
-        device = sensor.device_info
+        status = sensor.PrinterStatusSensor(coordinator, entry)
+        device = status.device_info
         if not isinstance(device, dict):  # Newer Home Assistant versions
             device = device.as_dict()
         self.assertEqual(device["serial_number"], "AB123")
         self.assertEqual(device["name"], "C100")
         self.assertEqual(device["sw_version"], "03.04")
-        self.assertEqual(sensor.unique_id, f"{MAC}_status")
-        self.assertEqual(sensor.extra_state_attributes["serial_number"], "AB123")
+        self.assertEqual(status.unique_id, f"{MAC}_status")
+        self.assertEqual(status.extra_state_attributes["serial_number"], "AB123")
 
 
 class RequestTest(unittest.IsolatedAsyncioTestCase):
     """Check which printers are asked for vendor values."""
 
     async def test_only_oki_is_asked(self):
-        for description, asked in ((OKI, True), ("Canon", False), (None, False)):
+        oids = {OID_OKI_SERIAL_NUMBER, OID_OKI_COLOR_PAGES, OID_OKI_MONO_PAGES}
+        for description, asked in ((OKI, oids), ("Canon", set()), (None, set())):
             client = SNMPClient(HOST)
             client._mark_connection_success()
             get_oid = AsyncMock(return_value=description)
@@ -94,10 +100,40 @@ class RequestTest(unittest.IsolatedAsyncioTestCase):
                 self.subTest(description=description),
                 patch.object(client, "_get_oid", get_oid),
             ):
-                info = await client.get_system_info()
-                self.assertEqual("oki_serial_number" in info, asked)
-                requested = [call.args[0] for call in get_oid.await_args_list]
-                self.assertEqual(OID_OKI_SERIAL_NUMBER in requested, asked)
+                await client.get_system_info()
+                requested = {call.args[0] for call in get_oid.await_args_list}
+                self.assertEqual(requested & oids, asked)
+
+    async def test_page_sensors(self):
+        """They exist for every OKI printer, but show no guessed values."""
+        for info, expected in (
+            (
+                {
+                    "description": OKI,
+                    "oki_color_pages": "12",
+                    "oki_mono_pages": "34",
+                },
+                {"color_pages": 12, "mono_pages": 34},
+            ),
+            (
+                {"description": OKI, "oki_color_pages": "text"},
+                {"color_pages": None, "mono_pages": None},
+            ),
+            ({"description": "Canon"}, {}),
+        ):
+            with self.subTest(info=info):
+                entry = MagicMock(entry_id="1", unique_id="S1", data={"host": HOST})
+                counts = {"total": 3, "color": 1, "black_and_white": 2}
+                coordinator = MagicMock(data={"info": info, "page_count": counts})
+                hass = MagicMock(data={DOMAIN: {"1": {"coordinator": coordinator}}})
+                add_entities = MagicMock()
+                await sensor.async_setup_entry(hass, entry, add_entities)
+                values = {
+                    entity.unique_id.removeprefix("S1_"): entity.native_value
+                    for entity in add_entities.call_args.args[0]
+                    if isinstance(entity, sensor.OkiPageCountSensor)
+                }
+                self.assertEqual(values, expected)
 
 
 if __name__ == "__main__":

@@ -97,6 +97,12 @@
       "page_count": {
         "name": "Contador de páginas"
       },
+      "color_pages": {
+        "name": "Páginas en color"
+      },
+      "mono_pages": {
+        "name": "Páginas en blanco y negro"
+      },
       "cover_status": {
         "name": "Estado de la cubierta"
       },

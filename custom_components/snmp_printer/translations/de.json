@@ -97,6 +97,12 @@
       "page_count": {
         "name": "Seitenzähler"
       },
+      "color_pages": {
+        "name": "Farbseiten"
+      },
+      "mono_pages": {
+        "name": "Schwarzweißseiten"
+      },
       "cover_status": {
         "name": "Abdeckungsstatus"
       },

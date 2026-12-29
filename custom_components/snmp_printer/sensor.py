@@ -27,7 +27,13 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .const import DOMAIN, PRINTER_STATUS
-from .device import get_firmware, get_manufacturer, get_model, get_serial_number
+from .device import (
+    get_firmware,
+    get_manufacturer,
+    get_model,
+    get_serial_number,
+    is_oki,
+)
 from .unique_id import get_printer_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -79,6 +85,11 @@ async def async_setup_entry(
 
     # Add page count sensor
     entities.append(PrinterPageCountSensor(coordinator, entry))
+
+    # Always add them, the values may be missing while the printer is off
+    if is_oki(coordinator.data["info"]):
+        for key in ("color_pages", "mono_pages"):
+            entities.append(OkiPageCountSensor(coordinator, entry, key))
 
     # Add error sensor
     entities.append(PrinterErrorSensor(coordinator, entry))
@@ -263,6 +274,7 @@ class PrinterPageCountSensor(PrinterSensorBase):
         self._attr_unique_id = f"{self._printer_id}_page_count"
         self._attr_icon = "mdi:counter"
         self._attr_native_unit_of_measurement = "pages"
+        self._attr_state_class = SensorStateClass.TOTAL_INCREASING
 
     @property
     def native_value(self) -> int | None:
@@ -296,6 +308,35 @@ class PrinterPageCountSensor(PrinterSensorBase):
                 attrs["last_updated"] = offline_since
 
         return attrs
+
+
+class OkiPageCountSensor(PrinterSensorBase):
+    """Color or black and white pages of an OKI printer.
+
+    The printer counts them on its own, so the sum may differ from the page count.
+    """
+
+    _attr_icon = "mdi:counter"
+    _attr_native_unit_of_measurement = "pages"
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+
+    def __init__(
+        self,
+        coordinator: DataUpdateCoordinator,
+        entry: ConfigEntry,
+        key: str,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, entry)
+        self._key = key
+        self._attr_translation_key = key
+        self._attr_unique_id = f"{self._printer_id}_{key}"
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the number of pages."""
+        value = self.coordinator.data["info"].get(f"oki_{self._key}") or ""
+        return int(value) if value.isdecimal() else None
 
 
 class PrinterSupplySensor(PrinterSensorBase):

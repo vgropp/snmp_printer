@@ -97,6 +97,12 @@
       "page_count": {
         "name": "Sidetæller"
       },
+      "color_pages": {
+        "name": "Farvesider"
+      },
+      "mono_pages": {
+        "name": "Sort-hvid-sider"
+      },
       "cover_status": {
         "name": "Dækselstatus"
       },
