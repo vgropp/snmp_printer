@@ -48,6 +48,8 @@ from .const import (
     OID_INPUT_CURRENT_LEVEL,
     OID_INPUT_DESCRIPTION,
     OID_INPUT_MAX_CAPACITY,
+    OID_INPUT_MEDIA_NAME,
+    OID_INPUT_STATUS,
     OID_MARKER_SUPPLIES_CLASS,
     OID_MARKER_SUPPLIES_DESCRIPTION,
     OID_MARKER_SUPPLIES_LEVEL,
@@ -69,10 +71,31 @@ from .const import (
     PRINTER_STATUS,
     SUPPLY_CLASS,
     SUPPLY_TYPE,
+    TRAY_AVAILABILITY,
+    TRAY_CRITICAL,
+    TRAY_OFFLINE,
+    TRAY_WARNING,
 )
 from .device import is_oki
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _get_tray_status(value: str | None) -> str | None:
+    """Return a readable tray status, the most serious one first."""
+    if not value or not value.isdecimal():
+        return None
+    status = int(value)
+    if status & TRAY_CRITICAL:
+        return "critical"
+    availability = TRAY_AVAILABILITY.get(status & 7, "unknown")
+    if availability == "broken":
+        return availability
+    if status & TRAY_OFFLINE:
+        return "offline"
+    if status & TRAY_WARNING:
+        return "warning"
+    return availability
 
 
 def _uses_engine(func: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
@@ -565,6 +588,8 @@ class SNMPClient:
         descriptions = await self._walk_oid(OID_INPUT_DESCRIPTION)
         max_capacities = await self._walk_oid(OID_INPUT_MAX_CAPACITY)
         levels = await self._walk_oid(OID_INPUT_CURRENT_LEVEL)
+        statuses = await self._walk_oid(OID_INPUT_STATUS)
+        media_names = await self._walk_oid(OID_INPUT_MEDIA_NAME)
 
         trays = []
         for index in descriptions.keys():
@@ -580,8 +605,11 @@ class SNMPClient:
                 {
                     "index": index,
                     "description": descriptions[index],
+                    "status": _get_tray_status(statuses.get(index)),
+                    "media_name": media_names.get(index) or None,
                     "max_capacity": max_capacity,
-                    "level": level,
+                    # Negative values mean that the printer does not know the level
+                    "current_level": level if level >= 0 else None,
                     "percentage": percentage,
                 }
             )

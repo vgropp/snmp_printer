@@ -81,7 +81,23 @@ OID_INPUT_DESCRIPTION: Final = "1.3.6.1.2.1.43.8.2.1.13.1"
 OID_INPUT_MAX_CAPACITY: Final = "1.3.6.1.2.1.43.8.2.1.9.1"
 OID_INPUT_CURRENT_LEVEL: Final = "1.3.6.1.2.1.43.8.2.1.10.1"
 OID_INPUT_STATUS: Final = "1.3.6.1.2.1.43.8.2.1.11.1"
+OID_INPUT_MEDIA_NAME: Final = "1.3.6.1.2.1.43.8.2.1.12.1"
 OID_INPUT_TYPE: Final = "1.3.6.1.2.1.43.8.2.1.2.1"
+
+# Status of a tray (PrtSubUnitStatusTC in RFC 3805): the availability in the lowest
+# three bits, plus flags
+TRAY_AVAILABILITY: Final = {
+    0: "idle",
+    1: "on_request",
+    2: "standby",
+    3: "broken",
+    4: "active",
+    5: "unknown",
+    6: "busy",
+}
+TRAY_WARNING: Final = 8
+TRAY_CRITICAL: Final = 16
+TRAY_OFFLINE: Final = 32
 
 # Console display
 OID_DISPLAY_BUFFER: Final = "1.3.6.1.2.1.43.16.5.1.2"
