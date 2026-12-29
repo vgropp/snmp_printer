@@ -97,6 +97,12 @@
       "page_count": {
         "name": "Sidräknare"
       },
+      "color_pages": {
+        "name": "Färgsidor"
+      },
+      "mono_pages": {
+        "name": "Svartvita sidor"
+      },
       "cover_status": {
         "name": "Lucka status"
       },

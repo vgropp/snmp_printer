@@ -97,6 +97,12 @@
       "page_count": {
         "name": "Sivulaskuri"
       },
+      "color_pages": {
+        "name": "Värisivut"
+      },
+      "mono_pages": {
+        "name": "Mustavalkosivut"
+      },
       "cover_status": {
         "name": "Kannen tila"
       },

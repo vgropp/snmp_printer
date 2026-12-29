@@ -32,6 +32,7 @@ For each configured printer, the integration creates:
 - **Status Sensor**: Current printer status (ready, jammed, etc.) with uptime, memory, page count, and other attributes
 - **Cover Status Sensor**: Current cover/door status
 - **Total Pages Sensor**: Total pages printed (with color and B&W breakdown)
+- **Color Pages and Black and White Pages Sensors**: Separate counters, OKI printers only
 - **Toner/Ink Sensors**: Individual sensors for each toner cartridge showing remaining level
 - **Paper Tray Sensors**: Status and capacity for each paper tray
 - **Waste Container Sensor**: Waste toner box fill level

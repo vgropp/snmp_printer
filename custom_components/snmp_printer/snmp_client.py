@@ -54,6 +54,8 @@ from .const import (
     OID_MARKER_SUPPLIES_MAX_CAPACITY,
     OID_MARKER_SUPPLIES_TYPE,
     OID_MEMORY_SIZE,
+    OID_OKI_COLOR_PAGES,
+    OID_OKI_MONO_PAGES,
     OID_OKI_SERIAL_NUMBER,
     OID_PAGE_COUNT,
     OID_PRINTER_ERRORS,
@@ -64,11 +66,11 @@ from .const import (
     OID_SYSTEM_LOCATION,
     OID_SYSTEM_NAME,
     OID_SYSTEM_UPTIME,
-    OKI_DESCRIPTION_PREFIX,
     PRINTER_STATUS,
     SUPPLY_CLASS,
     SUPPLY_TYPE,
 )
+from .device import is_oki
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -435,9 +437,11 @@ class SNMPClient:
             "location": await self._get_oid(OID_SYSTEM_LOCATION),
             "uptime": await self._get_oid(OID_SYSTEM_UPTIME),
         }
-        if description and description.startswith(OKI_DESCRIPTION_PREFIX):
+        if is_oki(info):
             # Only for display. The unique ID must not depend on it.
             info["oki_serial_number"] = await self._get_oid(OID_OKI_SERIAL_NUMBER)
+            info["oki_color_pages"] = await self._get_oid(OID_OKI_COLOR_PAGES)
+            info["oki_mono_pages"] = await self._get_oid(OID_OKI_MONO_PAGES)
         return info
 
     async def get_description(self) -> Any:

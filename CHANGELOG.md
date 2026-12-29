@@ -54,6 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   many were shown as "Unknown Printer" or with their location as the model. The name
   of such a device changes, entity IDs do not
 - OKI printers: manufacturer, serial number and firmware version are shown
+- OKI printers: new sensors for color pages and black and white pages
+- Home Assistant now keeps long-term statistics of the page count
 - The errors sensor is now called alerts and shows the most serious alert of the
   printer, for example an empty toner. All alerts are listed in its attributes. Before,
   it only showed an error counter, which is now an attribute. Entity IDs do not

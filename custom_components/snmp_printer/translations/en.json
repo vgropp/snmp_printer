@@ -97,6 +97,12 @@
       "page_count": {
         "name": "Page count"
       },
+      "color_pages": {
+        "name": "Color pages"
+      },
+      "mono_pages": {
+        "name": "Black and white pages"
+      },
       "cover_status": {
         "name": "Cover status"
       },

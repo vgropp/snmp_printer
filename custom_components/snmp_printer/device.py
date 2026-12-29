@@ -67,14 +67,18 @@ def get_manufacturer(info: dict[str, Any]) -> str:
     return "Unknown"
 
 
+def is_oki(info: dict[str, Any]) -> bool:
+    """Return True for OKI printers, which have additional values."""
+    return (info.get("description") or "").startswith(OKI_DESCRIPTION_PREFIX)
+
+
 def get_firmware(info: dict[str, Any]) -> str | None:
     """Return the firmware version of OKI printers.
 
     Their description names the network card first, then the printer:
     "OKI <card> Rev.<version> ...: Attached to <model> Rev.<version> : ..."
     """
-    description = info.get("description") or ""
-    if not description.startswith(OKI_DESCRIPTION_PREFIX):
+    if not is_oki(info):
         return None
-    firmware = re.search(r"Attached to .+? Rev\.([\w.]+)", description)
+    firmware = re.search(r"Attached to .+? Rev\.([\w.]+)", info["description"])
     return firmware[1] if firmware else None

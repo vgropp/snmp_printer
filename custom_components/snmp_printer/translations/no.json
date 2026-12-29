@@ -97,6 +97,12 @@
       "page_count": {
         "name": "Sideteller"
       },
+      "color_pages": {
+        "name": "Fargesider"
+      },
+      "mono_pages": {
+        "name": "Svart-hvitt-sider"
+      },
       "cover_status": {
         "name": "Deksestatus"
       },

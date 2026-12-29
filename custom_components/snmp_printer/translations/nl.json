@@ -97,6 +97,12 @@
       "page_count": {
         "name": "Paginateller"
       },
+      "color_pages": {
+        "name": "Kleurenpagina's"
+      },
+      "mono_pages": {
+        "name": "Zwart-witpagina's"
+      },
       "cover_status": {
         "name": "Dekselstatus"
       },
