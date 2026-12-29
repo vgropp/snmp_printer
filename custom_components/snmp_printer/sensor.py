@@ -22,6 +22,7 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .const import DOMAIN, PRINTER_STATUS
+from .unique_id import get_printer_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -103,6 +104,9 @@ class PrinterSensorBase(CoordinatorEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(coordinator)
         self._entry = entry
+        self._printer_id = get_printer_id(
+            coordinator.data["info"], entry.data[CONF_HOST], entry.unique_id
+        )
         self._attr_has_entity_name = True
 
     @property
@@ -155,9 +159,6 @@ class PrinterSensorBase(CoordinatorEntity, SensorEntity):
         elif "Xerox" in description:
             manufacturer = "Xerox"
 
-        # Use serial number or host as unique ID
-        unique_id = info.get("serial_number", self._entry.data[CONF_HOST])
-
         # Prefer a DNS-based device name when configured (issue #19), otherwise
         # fall back to the SNMP model name and finally the host address.
         dns_name = data.get("device_name") if data else None
@@ -165,7 +166,7 @@ class PrinterSensorBase(CoordinatorEntity, SensorEntity):
         device_name = dns_name or snmp_name
 
         device_info = DeviceInfo(
-            identifiers={(DOMAIN, unique_id)},
+            identifiers={(DOMAIN, self._printer_id)},
             name=device_name,
             manufacturer=manufacturer,
             model=model,
@@ -191,14 +192,7 @@ class PrinterStatusSensor(PrinterSensorBase):
         """Initialize the sensor."""
         super().__init__(coordinator, entry)
         self._attr_translation_key = "status"
-        unique_id = (
-            self.coordinator.data.get("info", {}).get(
-                "serial_number", entry.data[CONF_HOST]
-            )
-            if self.coordinator.data
-            else entry.data[CONF_HOST]
-        )
-        self._attr_unique_id = f"{unique_id}_status"
+        self._attr_unique_id = f"{self._printer_id}_status"
         self._attr_icon = "mdi:printer"
         self._attr_device_class = SensorDeviceClass.ENUM
         self._attr_options = [*PRINTER_STATUS.values(), "online", "offline"]
@@ -255,14 +249,7 @@ class PrinterCoverStatusSensor(PrinterSensorBase):
         """Initialize the sensor."""
         super().__init__(coordinator, entry)
         self._attr_translation_key = "cover_status"
-        unique_id = (
-            self.coordinator.data.get("info", {}).get(
-                "serial_number", entry.data[CONF_HOST]
-            )
-            if self.coordinator.data
-            else entry.data[CONF_HOST]
-        )
-        self._attr_unique_id = f"{unique_id}_cover_status"
+        self._attr_unique_id = f"{self._printer_id}_cover_status"
         self._attr_icon = "mdi:printer-3d-nozzle-alert"
 
     @property
@@ -297,14 +284,7 @@ class PrinterPageCountSensor(PrinterSensorBase):
         """Initialize the sensor."""
         super().__init__(coordinator, entry)
         self._attr_translation_key = "page_count"
-        unique_id = (
-            self.coordinator.data.get("info", {}).get(
-                "serial_number", entry.data[CONF_HOST]
-            )
-            if self.coordinator.data
-            else entry.data[CONF_HOST]
-        )
-        self._attr_unique_id = f"{unique_id}_page_count"
+        self._attr_unique_id = f"{self._printer_id}_page_count"
         self._attr_icon = "mdi:counter"
         self._attr_native_unit_of_measurement = "pages"
 
@@ -363,14 +343,7 @@ class PrinterSupplySensor(PrinterSensorBase):
         else:
             self._attr_name = supply.get("description", "Supply")
 
-        unique_id = (
-            self.coordinator.data.get("info", {}).get(
-                "serial_number", entry.data[CONF_HOST]
-            )
-            if self.coordinator.data
-            else entry.data[CONF_HOST]
-        )
-        self._attr_unique_id = f"{unique_id}_supply_{supply.get('index')}"
+        self._attr_unique_id = f"{self._printer_id}_supply_{supply.get('index')}"
         self._attr_native_unit_of_measurement = PERCENTAGE
         self._attr_state_class = SensorStateClass.MEASUREMENT
 
@@ -476,14 +449,7 @@ class PrinterTraySensor(PrinterSensorBase):
             # For non-standard trays (e.g., "MP Tray"), use explicit name
             self._attr_name = tray_name
 
-        unique_id = (
-            self.coordinator.data.get("info", {}).get(
-                "serial_number", entry.data[CONF_HOST]
-            )
-            if self.coordinator.data
-            else entry.data[CONF_HOST]
-        )
-        self._attr_unique_id = f"{unique_id}_tray_{tray.get('index')}"
+        self._attr_unique_id = f"{self._printer_id}_tray_{tray.get('index')}"
         self._attr_native_unit_of_measurement = PERCENTAGE
         self._attr_icon = "mdi:tray"
         self._attr_state_class = SensorStateClass.MEASUREMENT
@@ -546,14 +512,7 @@ class PrinterErrorSensor(PrinterSensorBase):
         """Initialize the sensor."""
         super().__init__(coordinator, entry)
         self._attr_translation_key = "errors"
-        unique_id = (
-            self.coordinator.data.get("info", {}).get(
-                "serial_number", entry.data[CONF_HOST]
-            )
-            if self.coordinator.data
-            else entry.data[CONF_HOST]
-        )
-        self._attr_unique_id = f"{unique_id}_errors"
+        self._attr_unique_id = f"{self._printer_id}_errors"
         self._attr_icon = "mdi:alert"
         self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
@@ -584,14 +543,7 @@ class PrinterDisplayTextSensor(PrinterSensorBase):
         """Initialize the sensor."""
         super().__init__(coordinator, entry)
         self._attr_translation_key = "display"
-        unique_id = (
-            self.coordinator.data.get("info", {}).get(
-                "serial_number", entry.data[CONF_HOST]
-            )
-            if self.coordinator.data
-            else entry.data[CONF_HOST]
-        )
-        self._attr_unique_id = f"{unique_id}_display"
+        self._attr_unique_id = f"{self._printer_id}_display"
         self._attr_icon = "mdi:text-box"
         self._attr_entity_category = EntityCategory.DIAGNOSTIC
 

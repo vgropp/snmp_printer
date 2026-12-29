@@ -65,6 +65,25 @@ class ManualSetupTest(unittest.IsolatedAsyncioTestCase):
                 )
                 create_entry.assert_called_once()
 
+    async def test_printer_without_serial_number(self) -> None:
+        """The MAC address or the host is used instead of no ID (issue #34)."""
+        new_host, mac = "192.0.2.11", "00:00:5e:00:53:01"
+        for found, expected in ((mac, mac), (None, new_host)):
+            self.client.return_value.get_device_info.return_value = {
+                "serial_number": None,
+                "mac_address": found,
+            }
+            with (
+                self.subTest(expected=expected),
+                patch.object(self.flow, "async_set_unique_id") as set_unique_id,
+                patch.object(self.flow, "_abort_if_unique_id_configured"),
+                patch.object(self.flow, "async_create_entry"),
+            ):
+                await self.flow.async_step_manual({"host": new_host})
+                set_unique_id.assert_awaited_once_with(
+                    expected, raise_on_progress=False
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
