@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-31
+
 ### Fixed
 - SNMP engines are now closed after discovery, network scans, setup and options
   checks, and when a printer is unloaded. Before, each one kept a socket and a
